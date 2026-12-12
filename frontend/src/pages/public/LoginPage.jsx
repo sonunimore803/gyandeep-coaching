@@ -114,8 +114,8 @@ export function LoginPage() {
                 className="gyan-input"
                 placeholder={
                   portalType === "staff"
-                    ? "owner@gyandeep.in"
-                    : "GYN-2026-001 or 9822001001"
+                    ? "admin@gyandeep.in or +919876543210"
+                    : "GYN-2026-001 or student@123"
                 }
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
@@ -185,50 +185,50 @@ export function LoginPage() {
               <div className="mt-3 grid grid-cols-1 gap-2 text-xs">
                 <button
                   type="button"
-                  onClick={() => fillDemo("staff", "owner@gyandeep.in", "Admin@123")}
+                  onClick={() => fillDemo("staff", "thimanshu4909@gmail.com", "Himanshu@7440")}
                   className="text-left rounded-lg border border-gold-500/25 p-2.5 hover:bg-gold-500/10 transition"
                 >
                   <div className="font-bold text-gold-600 dark:text-gold-300">
                     Super Admin (Owner)
                   </div>
                   <div className="text-zinc-500 dark:text-stone-400">
-                    owner@gyandeep.in / Admin@123
+                    thimanshu4909@gmail.com / Himanshu@7440
                   </div>
                 </button>
                 <button
                   type="button"
-                  onClick={() => fillDemo("staff", "sharma@gyandeep.in", "Teacher@123")}
+                  onClick={() => fillDemo("staff", "sharma@gyandeep.in", "Krishna@123")}
                   className="text-left rounded-lg border border-gold-500/25 p-2.5 hover:bg-gold-500/10 transition"
                 >
                   <div className="font-bold text-gold-600 dark:text-gold-300">
                     Teacher (Sharma Sir • Class 5th–7th)
                   </div>
                   <div className="text-zinc-500 dark:text-stone-400">
-                    sharma@gyandeep.in / Teacher@123
+                    sharma@gyandeep.in / Krishna@123
                   </div>
                 </button>
                 <button
                   type="button"
-                  onClick={() => fillDemo("staff", "verma@gyandeep.in", "Teacher@123")}
+                  onClick={() => fillDemo("staff", "verma@gyandeep.in", "Krishna@123")}
                   className="text-left rounded-lg border border-gold-500/25 p-2.5 hover:bg-gold-500/10 transition"
                 >
                   <div className="font-bold text-gold-600 dark:text-gold-300">
                     Teacher (Verma Mam • Class 8th–10th)
                   </div>
                   <div className="text-zinc-500 dark:text-stone-400">
-                    verma@gyandeep.in / Teacher@123
+                    verma@gyandeep.in / Krishna@123
                   </div>
                 </button>
                 <button
                   type="button"
-                  onClick={() => fillDemo("student", "GYN-2026-001", "Student@123")}
+                  onClick={() => fillDemo("student", "GYN-2026-001", "Krishna@123")}
                   className="text-left rounded-lg border border-gold-500/25 p-2.5 hover:bg-gold-500/10 transition"
                 >
                   <div className="font-bold text-gold-600 dark:text-gold-300">
                     Student (Aarav Kumar • Class 10th)
                   </div>
                   <div className="text-zinc-500 dark:text-stone-400">
-                    GYN-2026-001 / Student@123
+                    GYN-2026-001 / Krishna@123
                   </div>
                 </button>
               </div>

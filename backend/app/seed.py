@@ -149,10 +149,10 @@ def run_seed(db: Session) -> None:
             CoachingSetting(
                 coaching_name="Gyandeep Coaching Classes",
                 tagline="ज्ञान का दीप, सफलता की राह • Excellence for Class 5th to 10th",
-                phone="+91 98765 43210",
-                whatsapp_number="919876543210",
-                email="contact@gyandeepcoaching.in",
-                address="Shiksha Bhawan, Near Central Library, Vidya Nagar",
+                phone="+91 9039743948",
+                whatsapp_number="919039743948",
+                email="thimanshu8909@gmail.com",
+                address="Himanshu Tiwari, Nahru Nagar Indore, Madhya Pradesh, India",
                 academic_year="2026-27",
             )
         )
@@ -168,10 +168,10 @@ def run_seed(db: Session) -> None:
     owner = db.query(User).filter(User.role == UserRole.SUPER_ADMIN.value).first()
     if not owner:
         owner = User(
-            full_name="Rajeshwar Mishra",
-            email="owner@gyandeep.in",
-            phone="919800000001",
-            password_hash=hash_password("Admin@123"),
+            full_name="Himanshu Tiwari",
+            email="thimanshu8909@gmail.com",
+            phone="919039743948",
+            password_hash=hash_password("Himanshu@7440"),
             role=UserRole.SUPER_ADMIN.value,
             is_active=True,
         )
