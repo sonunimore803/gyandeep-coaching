@@ -1,0 +1,110 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-page: #faf8f2;
+  --bg-card: #ffffff;
+  --bg-elevated: #f4efe2;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --border-subtle: #e4dec8;
+  --gold-accent: #b3871e;
+}
+
+html.dark {
+  --bg-page: #09090b;
+  --bg-card: #111116;
+  --bg-elevated: #18181f;
+  --text-primary: #f5f2eb;
+  --text-secondary: #a8a29e;
+  --border-subtle: rgba(212, 175, 55, 0.22);
+  --gold-accent: #d4af37;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.gyan-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+}
+
+.gyan-input {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  padding: 0.65rem 0.9rem;
+  font-size: 0.9375rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gyan-input:focus {
+  outline: none;
+  border-color: var(--gold-accent);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.18);
+}
+
+.gyan-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, #e7c85b 0%, #d4af37 50%, #b3871e 100%);
+  color: #09090b;
+  font-weight: 700;
+  padding: 0.65rem 1.2rem;
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gyan-btn-gold:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 10px 24px -8px rgba(212, 175, 55, 0.45);
+}
+
+.gyan-btn-gold:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.gyan-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  background-color: transparent;
+  color: var(--text-primary);
+  font-weight: 600;
+  padding: 0.65rem 1.1rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.gyan-btn-outline:hover:not(:disabled) {
+  border-color: var(--gold-accent);
+  background-color: rgba(212, 175, 55, 0.08);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.35);
+  border-radius: 9999px;
+}
