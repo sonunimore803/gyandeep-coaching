@@ -1,1 +1,1 @@
-{"rewrites":[{"source":"/(.*)","destination":"/index.html"}]}
+{"rewrites":[{"source":"/((?!manifest\\.webmanifest|sw\\.js|workbox-.*|pwa-.*\\.png).*)","destination":"/index.html"}]}
