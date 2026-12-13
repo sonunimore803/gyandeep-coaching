@@ -103,7 +103,7 @@ export function RegisterPage() {
               <CheckCircle2 className="h-8 w-8 text-emerald-500" />
             </div>
             <h1 className="font-display text-2xl font-bold text-gold-600 dark:text-gold-400">
-              Registration Submitted!
+              Registration Complete!
             </h1>
             <p className="text-sm text-zinc-600 dark:text-stone-300 mt-2">
               {result.message}
@@ -125,8 +125,8 @@ export function RegisterPage() {
                 <span className="font-semibold">Class {result.class_name}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-zinc-600 dark:text-stone-400">Approval Status:</span>
-                <span className="font-bold uppercase text-amber-500">
+                <span className="text-zinc-600 dark:text-stone-400">Portal Status:</span>
+                <span className="font-bold uppercase text-emerald-500">
                   {result.approval_status}
                 </span>
               </div>
@@ -344,7 +344,7 @@ export function RegisterPage() {
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
               <p className="text-xs text-zinc-600 dark:text-stone-400">
-                Your registration will be reviewed and approved by the class teacher or admin.
+                Instant access: Log in right after registering to open Notes, Online MCQ Tests, and Results.
               </p>
               <button
                 type="submit"

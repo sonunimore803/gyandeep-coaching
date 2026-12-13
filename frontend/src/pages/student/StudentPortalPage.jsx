@@ -5,12 +5,13 @@ import {
   BookOpen,
   ClipboardCheck,
   FileText,
+  HelpCircle,
   Loader2,
   Megaphone,
   Printer,
   UserCheck,
 } from "lucide-react";
-import { feesApi, studentsApi } from "../../api/endpoints";
+import { feesApi, studentsApi, testsApi } from "../../api/endpoints";
 import { useToast } from "../../context/ToastContext";
 import { extractApiError, formatDate, formatINR } from "../../utils/format";
 import {
@@ -19,12 +20,15 @@ import {
   StatusBadge,
   StudentAvatar,
 } from "../../components/common/UIPrimitives";
+import { ReportCardAnalytics } from "../../components/common/ReportCardAnalytics";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 
 export function StudentPortalPage() {
   const { showToast } = useToast();
   const [profile, setProfile] = useState(null);
   const [ledger, setLedger] = useState(null);
+  const [reportCard, setReportCard] = useState(null);
+  const [recentResults, setRecentResults] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [pdfId, setPdfId] = useState(null);
@@ -33,9 +37,16 @@ export function StudentPortalPage() {
     setLoading(true);
     setError("");
     try {
-      const [me, feeData] = await Promise.all([studentsApi.me(), feesApi.me()]);
+      const [me, feeData, myRes, card] = await Promise.all([
+        studentsApi.me(),
+        feesApi.me(),
+        testsApi.myResults(),
+        testsApi.myReportCard(),
+      ]);
       setProfile(me);
       setLedger(feeData);
+      setRecentResults(myRes);
+      setReportCard(card);
     } catch (err) {
       setError(extractApiError(err));
     } finally {
@@ -71,7 +82,7 @@ export function StudentPortalPage() {
   return (
     <DashboardLayout
       title="Student & Parent Portal"
-      subtitle="Access your notes, online tests, results, announcements, and official PDF fee receipts"
+      subtitle="Track your relative class rank, subject strengths, study notes, tests, and fee receipts"
     >
       {loading ? (
         <LoadingState label="Loading student portal..." />
@@ -119,11 +130,12 @@ export function StudentPortalPage() {
           </div>
 
           {/* Quick Shortcuts */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {[
               { label: "My Notes", desc: "Study PDFs & docs", to: "/my-notes", icon: BookOpen },
               { label: "My Tests", desc: "Attempt MCQ tests", to: "/my-tests", icon: ClipboardCheck },
-              { label: "My Results", desc: "Marks & class rank", to: "/my-results", icon: Award },
+              { label: "My Results", desc: `${recentResults.length} evaluated`, to: "/my-results", icon: Award },
+              { label: "Ask Doubts", desc: "Q&A with teacher", to: "/my-doubts", icon: HelpCircle },
               { label: "Notices", desc: "Class & institute", to: "/announcements", icon: Megaphone },
             ].map((item) => {
               const Icon = item.icon;
@@ -146,6 +158,9 @@ export function StudentPortalPage() {
               );
             })}
           </div>
+
+          {/* Relative Performance, Class Rank, Comparative Graph & Strong/Weak Subjects */}
+          <ReportCardAnalytics reportCard={reportCard} />
 
           {/* Fee KPIs */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

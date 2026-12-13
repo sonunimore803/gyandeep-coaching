@@ -122,11 +122,6 @@ def authenticate_user(
 
     if user.role == UserRole.STUDENT.value and user.student_profile:
         student = user.student_profile
-        if student.approval_status == ApprovalStatus.PENDING.value:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Your admission is still pending admin approval. Please wait for confirmation.",
-            )
         if student.approval_status == ApprovalStatus.REJECTED.value:
             reason = f" Reason: {student.rejection_reason}" if student.rejection_reason else ""
             raise HTTPException(

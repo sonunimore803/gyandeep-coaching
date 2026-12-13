@@ -108,8 +108,18 @@ export const testsApi = {
     apiClient.post(`/tests/${id}/send-marks-whatsapp`, payload).then((r) => r.data),
   myTests: () => apiClient.get("/tests/my").then((r) => r.data),
   myResults: () => apiClient.get("/tests/my-results").then((r) => r.data),
+  myReportCard: () => apiClient.get("/tests/my-report-card").then((r) => r.data),
+  studentReportCard: (studentId) =>
+    apiClient.get(`/tests/student/${studentId}/report-card`).then((r) => r.data),
   start: (id) => apiClient.post(`/tests/${id}/start`).then((r) => r.data),
   submit: (id, payload) => apiClient.post(`/tests/${id}/submit`, payload).then((r) => r.data),
+};
+
+export const doubtsApi = {
+  list: (params) => apiClient.get("/doubts", { params }).then((r) => r.data),
+  ask: (payload) => apiClient.post("/doubts", payload).then((r) => r.data),
+  answer: (id, answer_text) =>
+    apiClient.patch(`/doubts/${id}/answer`, { answer_text }).then((r) => r.data),
 };
 
 export const announcementsApi = {

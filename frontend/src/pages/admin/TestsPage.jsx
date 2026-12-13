@@ -5,12 +5,12 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
-  copy,
-  send,
+  Copy,
   Eye,
   EyeOff,
   Loader2,
   Plus,
+  Send,
   Trash2,
 } from "lucide-react";
 import { testsApi } from "../../api/endpoints";
@@ -194,7 +194,7 @@ const handleCopyTestLink = async (test) => {
   const handleSendWhatsAppTestLink = (test) => {
     const link = `${window.location.origin}/tests/${test.id}/attempt`;
     const msg = `📢 *Online Mock Test*\nTest: ${test.title} (Class ${test.class_name})\nSubject: ${test.subject} | Duration: ${test.duration_minutes} mins\n\n👉 Click link to start test:\n${link}`;
-    window.open(`https://wa.me{encodeURIComponent(msg)}`, "_blank");
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
   };
   const calculatedTotal =
     testForm.test_type === "online_mcq"

@@ -175,7 +175,8 @@ async def register_student_public(
         parent_whatsapp=wa_number,
         address=address.strip(),
         photo_url=photo_url,
-        approval_status=ApprovalStatus.PENDING.value,
+        approval_status=ApprovalStatus.APPROVED.value,
+        approved_at=datetime.now(timezone.utc),
         is_active=True,
     )
     db.add(student)
@@ -183,12 +184,12 @@ async def register_student_public(
     db.refresh(student)
 
     hint = (
-        f"Use Registration ID '{reg_no}' or WhatsApp '{wa_number}' once approved."
+        f"You can log in immediately using Registration ID '{reg_no}' or WhatsApp '{wa_number}'."
         if phone_linked
-        else f"Use Registration ID '{reg_no}' to login once approved."
+        else f"You can log in immediately using Registration ID '{reg_no}'."
     )
     return PublicRegistrationResponse(
-        message="Registration submitted successfully! Our coaching admin will review and approve your admission shortly.",
+        message="Registration complete! Your Student Portal account is active immediately for Notes, MCQ Tests, and Results.",
         registration_no=reg_no,
         student_name=student.student_name,
         class_name=student.class_name,

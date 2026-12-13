@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
+  Award,
   Check,
   Edit3,
+  ExternalLink,
   IndianRupee,
   Loader2,
   MessageCircle,
@@ -12,7 +14,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { studentsApi } from "../../api/endpoints";
+import { studentsApi, testsApi } from "../../api/endpoints";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { ALLOWED_CLASSES, extractApiError, formatINR } from "../../utils/format";
@@ -25,6 +27,7 @@ import {
   StatusBadge,
   StudentAvatar,
 } from "../../components/common/UIPrimitives";
+import { ReportCardAnalytics } from "../../components/common/ReportCardAnalytics";
 import { WhatsAppSendModal } from "../../components/common/WhatsAppSendModal";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 
@@ -72,6 +75,12 @@ export function StudentsPage() {
   // WhatsApp modal
   const [waStudent, setWaStudent] = useState(null);
   const [waInitialTemplate, setWaInitialTemplate] = useState("fee_reminder");
+
+  // Yearly Report Card Modal
+  const [reportTarget, setReportTarget] = useState(null);
+  const [reportCard, setReportCard] = useState(null);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportError, setReportError] = useState("");
 
   const loadStudents = useCallback(async () => {
     setLoading(true);
@@ -235,6 +244,74 @@ export function StudentsPage() {
         : "general_announcement";
     setWaInitialTemplate(defaultTpl);
     setWaStudent(student);
+  };
+
+  const openReportCardModal = async (student) => {
+    setReportTarget(student);
+    setReportCard(null);
+    setReportError("");
+    setReportLoading(true);
+    try {
+      const data = await testsApi.studentReportCard(student.id);
+      setReportCard(data);
+    } catch (err) {
+      setReportError(extractApiError(err));
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
+  const buildReportCardWhatsAppUrl = () => {
+    if (!reportCard) return "#";
+    const digits = (reportCard.parent_whatsapp || "").replace(/\D/g, "");
+    const phone = digits.length === 10 ? `91${digits}` : digits;
+    const diff = reportCard.relative_diff_vs_class_avg;
+    const standing =
+      diff > 0
+        ? `+${diff} Marks Ahead of Class Avg`
+        : diff < 0
+        ? `${diff} Marks Below Class Avg`
+        : "On Par with Class Avg";
+
+    const strongText =
+      reportCard.strong_subjects.length > 0
+        ? reportCard.strong_subjects.join(", ")
+        : "Building foundation";
+    const weakText =
+      reportCard.weak_subjects.length > 0
+        ? reportCard.weak_subjects.join(", ")
+        : "None (All subjects at or above class average)";
+
+    const subjectLines = reportCard.subject_strengths
+      .map(
+        (s) =>
+          `• ${s.subject}: ${s.student_avg} vs Class Avg ${s.class_avg} (${
+            s.diff_vs_class_avg >= 0 ? "+" : ""
+          }${s.diff_vs_class_avg}) — ${s.strength_label}`
+      )
+      .join("\n");
+
+    const message =
+      `Namaste ${reportCard.parent_name} ji,\n` +
+      `*Yearly Progress Report Card — ${reportCard.coaching_name}*\n` +
+      `Session: ${reportCard.academic_year}\n\n` +
+      `Student: *${reportCard.student_name}* (Class ${reportCard.class_name})\n` +
+      `Reg ID: ${reportCard.registration_no}\n` +
+      `Tests Evaluated: ${reportCard.total_tests_taken}\n` +
+      `Total Marks: *${reportCard.total_marks_scored} / ${reportCard.total_max_marks}*\n` +
+      `Class Average Total: ${reportCard.class_avg_total_marks}\n` +
+      `Relative Standing: *${standing}*\n` +
+      `Class Rank: *${
+        reportCard.overall_class_rank
+          ? `Rank #${reportCard.overall_class_rank} of ${reportCard.total_ranked_students}`
+          : "N/A"
+      }*\n\n` +
+      `*Strong Subjects:* ${strongText}\n` +
+      `*Needs Focus:* ${weakText}\n` +
+      (subjectLines ? `\n*Subject Summary:*\n${subjectLines}\n` : "") +
+      `\nRegards,\n${reportCard.coaching_name}`;
+
+    return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   };
 
   return (
@@ -415,13 +492,24 @@ export function StudentsPage() {
                   )}
 
                   {s.approval_status === "approved" && (
-                    <Link
-                      to={`/fees/student/${s.id}`}
-                      className="gyan-btn-outline text-xs py-2 px-3"
-                    >
-                      <IndianRupee className="h-3.5 w-3.5 text-gold-500" />
-                      Fees & Receipts
-                    </Link>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => openReportCardModal(s)}
+                        className="gyan-btn-gold text-xs py-2 px-3"
+                      >
+                        <Award className="h-3.5 w-3.5" />
+                        Report Card &amp; WhatsApp
+                      </button>
+
+                      <Link
+                        to={`/fees/student/${s.id}`}
+                        className="gyan-btn-outline text-xs py-2 px-3"
+                      >
+                        <IndianRupee className="h-3.5 w-3.5 text-gold-500" />
+                        Fees &amp; Receipts
+                      </Link>
+                    </>
                   )}
 
                   <button
@@ -672,6 +760,62 @@ export function StudentsPage() {
         student={waStudent}
         initialTemplateKey={waInitialTemplate}
       />
+
+      {/* Student Yearly Report Card & Send to Parents Modal */}
+      <Modal
+        open={Boolean(reportTarget)}
+        onClose={() => setReportTarget(null)}
+        title={
+          reportTarget
+            ? `${reportTarget.student_name} — Yearly Report Card`
+            : "Yearly Report Card"
+        }
+        subtitle={
+          reportTarget
+            ? `Class ${reportTarget.class_name} • ${reportTarget.registration_no} • Parent: ${reportTarget.parent_name} (+${reportTarget.parent_whatsapp})`
+            : ""
+        }
+        maxWidth="max-w-4xl"
+      >
+        {reportLoading ? (
+          <LoadingState label="Generating yearly report card..." />
+        ) : reportError ? (
+          <ErrorAlert
+            message={reportError}
+            onRetry={() => reportTarget && openReportCardModal(reportTarget)}
+          />
+        ) : reportCard ? (
+          <div className="space-y-6">
+            <ReportCardAnalytics reportCard={reportCard} />
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-gold-500/20">
+              <p className="text-xs text-zinc-500 dark:text-stone-400">
+                Share complete relative performance, rank &amp; subject strengths directly with parents.
+              </p>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setReportTarget(null)}
+                  className="gyan-btn-outline text-sm"
+                >
+                  Close
+                </button>
+                <a
+                  href={buildReportCardWhatsAppUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 text-sm shadow transition"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Send Report Card to Mummy-Papa (WhatsApp)
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
     </DashboardLayout>
   );
 }

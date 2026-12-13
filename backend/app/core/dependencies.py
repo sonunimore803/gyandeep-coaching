@@ -44,10 +44,10 @@ def get_current_user(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Student account is deactivated. Contact Gyandeep Coaching office.",
             )
-        if user.student_profile.approval_status != ApprovalStatus.APPROVED.value:
+        if user.student_profile.approval_status == ApprovalStatus.REJECTED.value:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Student registration is currently '{user.student_profile.approval_status}'.",
+                detail="Student registration was rejected.",
             )
 
     return user

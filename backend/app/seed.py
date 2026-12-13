@@ -11,6 +11,7 @@ from app.core.database import SessionLocal
 from app.core.security import hash_password
 from app.models import Base  # noqa: F401
 from app.modules.announcements.models import Announcement
+from app.modules.doubts.models import Doubt
 from app.modules.fees.models import FeePayment, StudentFeePlan
 from app.modules.notes.models import Note
 from app.modules.settings.models import CoachingSetting
@@ -566,6 +567,7 @@ def run_seed(db: Session) -> None:
         db.flush()
 
         ananya = db.query(Student).filter(Student.registration_no == "GYN-2026-002").first()
+        aarav = db.query(Student).filter(Student.registration_no == "GYN-2026-001").first()
         if ananya:
             db.add(
                 TestAttempt(
@@ -579,6 +581,74 @@ def run_seed(db: Session) -> None:
                     marks_obtained=Decimal("8.00"),
                     status="submitted",
                 )
+            )
+
+        # Sample Class 10th Offline Tests across different dates for Weekly/Monthly/Yearly Relative Report Card
+        maths_off = Test(
+            title="Class 10th Quadratic Equations Test",
+            class_name="10th",
+            subject="Mathematics",
+            test_type="offline_paper",
+            duration_minutes=None,
+            marks_per_question=Decimal("1.00"),
+            total_marks=Decimal("50.00"),
+            scheduled_at=datetime.now(timezone.utc) - timedelta(days=35),
+            is_published=True,
+            created_by=teacher2.id,
+        )
+        eng_off = Test(
+            title="Class 10th English Grammar & Comprehension",
+            class_name="10th",
+            subject="English",
+            test_type="offline_paper",
+            duration_minutes=None,
+            marks_per_question=Decimal("1.00"),
+            total_marks=Decimal("40.00"),
+            scheduled_at=datetime.now(timezone.utc) - timedelta(days=8),
+            is_published=True,
+            created_by=teacher2.id,
+        )
+        db.add_all([maths_off, eng_off])
+        db.flush()
+
+        if aarav and ananya:
+            db.add_all(
+                [
+                    TestAttempt(
+                        test_id=maths_off.id,
+                        student_id=aarav.id,
+                        started_at=datetime.now(timezone.utc) - timedelta(days=35),
+                        submitted_at=datetime.now(timezone.utc) - timedelta(days=34),
+                        marks_obtained=Decimal("46.00"),
+                        remarks="Strong algebra steps!",
+                        status="graded",
+                    ),
+                    TestAttempt(
+                        test_id=maths_off.id,
+                        student_id=ananya.id,
+                        started_at=datetime.now(timezone.utc) - timedelta(days=35),
+                        submitted_at=datetime.now(timezone.utc) - timedelta(days=34),
+                        marks_obtained=Decimal("38.00"),
+                        status="graded",
+                    ),
+                    TestAttempt(
+                        test_id=eng_off.id,
+                        student_id=aarav.id,
+                        started_at=datetime.now(timezone.utc) - timedelta(days=8),
+                        submitted_at=datetime.now(timezone.utc) - timedelta(days=7),
+                        marks_obtained=Decimal("26.00"),
+                        remarks="Focus on essay structure & grammar.",
+                        status="graded",
+                    ),
+                    TestAttempt(
+                        test_id=eng_off.id,
+                        student_id=ananya.id,
+                        started_at=datetime.now(timezone.utc) - timedelta(days=8),
+                        submitted_at=datetime.now(timezone.utc) - timedelta(days=7),
+                        marks_obtained=Decimal("36.00"),
+                        status="graded",
+                    ),
+                ]
             )
 
         offline_test = Test(
@@ -631,6 +701,38 @@ def run_seed(db: Session) -> None:
                 ),
             ]
         )
+        db.flush()
+
+    # 9. Sample Doubts & Teacher Answers (idempotent)
+    if db.query(Doubt).count() == 0:
+        aarav = db.query(Student).filter(Student.registration_no == "GYN-2026-001").first()
+        ananya = db.query(Student).filter(Student.registration_no == "GYN-2026-002").first()
+        if aarav:
+            db.add(
+                Doubt(
+                    student_id=aarav.id,
+                    student_name=aarav.student_name,
+                    class_name=aarav.class_name,
+                    subject="Science",
+                    question_text="Mam, why is the focal length of a convex mirror always taken as positive in New Cartesian sign convention?",
+                    answer_text="Because the principal focus (F) of a convex mirror lies behind the mirror (to the right of the pole along the direction of incident light), so all distances measured to the right of the pole are positive.",
+                    answered_by_id=teacher2.id,
+                    answered_by_name=f"{teacher2.full_name} ({teacher2.title_prefix})",
+                    status="answered",
+                    answered_at=datetime.now(timezone.utc) - timedelta(hours=5),
+                )
+            )
+        if ananya:
+            db.add(
+                Doubt(
+                    student_id=ananya.id,
+                    student_name=ananya.student_name,
+                    class_name=ananya.class_name,
+                    subject="Mathematics",
+                    question_text="In Exercise 4.3, how do we verify when a quadratic equation has no real roots using discriminant D?",
+                    status="open",
+                )
+            )
 
     db.commit()
     print("Gyandeep Coaching Classes database seeded successfully!")

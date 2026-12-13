@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.modules.announcements.router import router as announcements_router
 from app.modules.auth.router import router as auth_router
 from app.modules.dashboard.router import router as dashboard_router
+from app.modules.doubts.router import router as doubts_router
 from app.modules.fees.router import router as fees_router
 from app.modules.notes.router import router as notes_router
 from app.modules.settings.router import router as settings_router
@@ -25,8 +26,8 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title=settings.APP_NAME,
-    version="2.0.0",
-    description="Modular Coaching Management System for Gyandeep Coaching Classes (Phase 1 & 2).",
+    version="2.1.0",
+    description="Modular Coaching Management System for Gyandeep Coaching Classes.",
     lifespan=lifespan,
 )
 
@@ -53,6 +54,11 @@ app.include_router(settings_router, prefix=API_PREFIX)
 app.include_router(notes_router, prefix=API_PREFIX)
 app.include_router(tests_router, prefix=API_PREFIX)
 app.include_router(announcements_router, prefix=API_PREFIX)
+app.include_router(doubts_router, prefix=API_PREFIX)
+
+# Convenience /api aliases for doubts & test report card endpoints
+app.include_router(doubts_router, prefix="/api", include_in_schema=False)
+app.include_router(tests_router, prefix="/api", include_in_schema=False)
 
 
 @app.get("/health", tags=["Health"])

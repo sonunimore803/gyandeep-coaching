@@ -18,12 +18,14 @@ import { NotesPage } from "./pages/admin/NotesPage";
 import { TestsPage } from "./pages/admin/TestsPage";
 import { TestResultsPage } from "./pages/admin/TestResultsPage";
 import { WhatsAppCenterPage } from "./pages/admin/WhatsAppCenterPage";
+import { StaffDoubtsPage } from "./pages/admin/StaffDoubtsPage";
 import { AnnouncementsPage } from "./pages/shared/AnnouncementsPage";
 import { StudentPortalPage } from "./pages/student/StudentPortalPage";
 import { StudentNotesPage } from "./pages/student/StudentNotesPage";
 import { StudentTestsPage } from "./pages/student/StudentTestsPage";
 import { TakeTestPage } from "./pages/student/TakeTestPage";
 import { StudentResultsPage } from "./pages/student/StudentResultsPage";
+import { StudentDoubtsPage } from "./pages/student/StudentDoubtsPage";
 
 function ProtectedRoute({ allowedRoles, children }) {
   const { user, loading } = useAuth();
@@ -164,6 +166,14 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
+                <Route
+                  path="/doubts"
+                  element={
+                    <ProtectedRoute allowedRoles={["super_admin", "teacher"]}>
+                      <StaffDoubtsPage />
+                    </ProtectedRoute>
+                  }
+                />
 
                 {/* Super Admin Only Route */}
                 <Route
@@ -213,6 +223,14 @@ export default function App() {
                   element={
                     <ProtectedRoute allowedRoles={["student"]}>
                       <StudentResultsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/my-doubts"
+                  element={
+                    <ProtectedRoute allowedRoles={["student"]}>
+                      <StudentDoubtsPage />
                     </ProtectedRoute>
                   }
                 />

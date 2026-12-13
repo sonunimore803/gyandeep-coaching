@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import json
@@ -5,16 +6,22 @@ import json
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.config import settings
 from app.core.dependencies import ensure_class_access, get_scoped_classes
+from app.modules.settings.models import CoachingSetting
 from app.modules.students.models import ApprovalStatus, Student
 from app.modules.students.services import validate_class_name
 from app.modules.tests.models import Test, TestAttempt, TestQuestion
 from app.modules.tests.schemas import (
+    ComparativeGraphPoint,
     OfflineMarksBatchRequest,
+    ReportCardTestItem,
     SendTestMarksWhatsAppRequest,
     StartTestResponse,
     StudentQuestionOut,
+    StudentReportCardOut,
     StudentTestItemOut,
+    SubjectStrengthItem,
     SubmitTestRequest,
     SubmitTestResponse,
     TestCreateRequest,
@@ -711,3 +718,226 @@ def submit_online_test_attempt(
 def list_student_results(db: Session, current_user: User) -> list[StudentTestItemOut]:
     all_tests = list_student_tests(db, current_user)
     return [t for t in all_tests if t.attempt_status in COMPLETED_STATUSES and t.marks_obtained is not None]
+
+
+def build_student_report_card(db: Session, student: Student) -> StudentReportCardOut:
+    tests = (
+        db.query(Test)
+        .options(joinedload(Test.questions), joinedload(Test.attempts))
+        .filter(Test.class_name == student.class_name)
+        .all()
+    )
+
+    # Compute class totals per classmate for overall class rank
+    classmate_totals: dict[int, float] = defaultdict(float)
+    test_history: list[ReportCardTestItem] = []
+
+    for test in tests:
+        for att in list(test.attempts):
+            _finalize_if_expired(db, test, att)
+        db.refresh(test)
+
+        completed = [
+            a for a in test.attempts
+            if a.status in COMPLETED_STATUSES and a.marks_obtained is not None
+        ]
+        if not completed:
+            continue
+
+        for a in completed:
+            classmate_totals[a.student_id] += float(a.marks_obtained or 0)
+
+        my_att = next((a for a in completed if a.student_id == student.id), None)
+        if not my_att:
+            continue
+
+        scores = [float(a.marks_obtained or 0) for a in completed]
+        class_avg = round(sum(scores) / len(scores), 2)
+        ranks = _compute_ranks(completed)
+        marks_f = float(my_att.marks_obtained or 0)
+        total_f = float(test.total_marks)
+        test_dt = _ensure_utc(my_att.submitted_at or test.scheduled_at or test.created_at)
+
+        test_history.append(
+            ReportCardTestItem(
+                test_id=test.id,
+                title=test.title,
+                subject=test.subject,
+                test_type=test.test_type,
+                marks_obtained=marks_f,
+                total_marks=total_f,
+                class_average=class_avg,
+                diff_vs_class_avg=round(marks_f - class_avg, 2),
+                rank=ranks.get(student.id),
+                total_participants=len(completed),
+                remarks=my_att.remarks,
+                test_date=test_dt,
+            )
+        )
+
+    test_history.sort(key=lambda item: (item.test_date, item.test_id))
+
+    # Overall competition rank among classmates who took >= 1 test
+    overall_rank: int | None = None
+    total_ranked = len(classmate_totals)
+    if student.id in classmate_totals:
+        sorted_totals = sorted(classmate_totals.items(), key=lambda kv: kv[1], reverse=True)
+        last_score = None
+        curr_rank = 0
+        for idx, (sid, score) in enumerate(sorted_totals, start=1):
+            if last_score is None or score < last_score:
+                curr_rank = idx
+                last_score = score
+            if sid == student.id:
+                overall_rank = curr_rank
+                break
+
+    total_scored = round(sum(t.marks_obtained for t in test_history), 2)
+    total_max = round(sum(t.total_marks for t in test_history), 2)
+    class_avg_total = round(sum(t.class_average for t in test_history), 2)
+    rel_diff = round(total_scored - class_avg_total, 2)
+    avg_diff_per_test = round(rel_diff / len(test_history), 2) if test_history else 0.0
+
+    # Subject-wise strength analysis
+    by_subject: dict[str, list[ReportCardTestItem]] = defaultdict(list)
+    for item in test_history:
+        by_subject[item.subject].append(item)
+
+    subject_strengths: list[SubjectStrengthItem] = []
+    strong_subjects: list[str] = []
+    weak_subjects: list[str] = []
+
+    for subj, items in sorted(by_subject.items(), key=lambda kv: kv[0].lower()):
+        s_total = round(sum(i.marks_obtained for i in items), 2)
+        c_total = round(sum(i.class_average for i in items), 2)
+        m_total = round(sum(i.total_marks for i in items), 2)
+        s_avg = round(s_total / len(items), 2)
+        c_avg = round(c_total / len(items), 2)
+        diff = round(s_avg - c_avg, 2)
+        is_strong = s_avg >= c_avg
+        label = "Strong Subject" if is_strong else "Weak / Needs Focus"
+        if is_strong:
+            strong_subjects.append(subj)
+        else:
+            weak_subjects.append(subj)
+
+        subject_strengths.append(
+            SubjectStrengthItem(
+                subject=subj,
+                tests_count=len(items),
+                student_avg=s_avg,
+                class_avg=c_avg,
+                student_total=s_total,
+                class_avg_total=c_total,
+                max_total=m_total,
+                diff_vs_class_avg=diff,
+                is_strong=is_strong,
+                strength_label=label,
+            )
+        )
+
+    # Weekly, Monthly, and Yearly comparative graph series
+    weekly_buckets: dict[tuple[int, int], list[ReportCardTestItem]] = defaultdict(list)
+    monthly_buckets: dict[tuple[int, int], list[ReportCardTestItem]] = defaultdict(list)
+    for item in test_history:
+        iso_year, iso_week, _ = item.test_date.isocalendar()
+        weekly_buckets[(iso_year, iso_week)].append(item)
+        monthly_buckets[(item.test_date.year, item.test_date.month)].append(item)
+
+    weekly_graph: list[ComparativeGraphPoint] = []
+    for (iso_y, iso_w), items in sorted(weekly_buckets.items()):
+        monday = datetime.fromisocalendar(iso_y, iso_w, 1)
+        ym = round(sum(i.marks_obtained for i in items), 2)
+        ca = round(sum(i.class_average for i in items), 2)
+        mm = round(sum(i.total_marks for i in items), 2)
+        weekly_graph.append(
+            ComparativeGraphPoint(
+                label=f"Wk {monday.strftime('%d %b')}",
+                sublabel=f"{len(items)} test(s)",
+                your_marks=ym,
+                class_avg=ca,
+                max_marks=mm,
+                diff=round(ym - ca, 2),
+                tests_count=len(items),
+            )
+        )
+
+    monthly_graph: list[ComparativeGraphPoint] = []
+    for (yr, mo), items in sorted(monthly_buckets.items()):
+        dt = datetime(yr, mo, 1)
+        ym = round(sum(i.marks_obtained for i in items), 2)
+        ca = round(sum(i.class_average for i in items), 2)
+        mm = round(sum(i.total_marks for i in items), 2)
+        monthly_graph.append(
+            ComparativeGraphPoint(
+                label=dt.strftime("%b %Y"),
+                sublabel=f"{len(items)} test(s)",
+                your_marks=ym,
+                class_avg=ca,
+                max_marks=mm,
+                diff=round(ym - ca, 2),
+                tests_count=len(items),
+            )
+        )
+
+    yearly_graph: list[ComparativeGraphPoint] = [
+        ComparativeGraphPoint(
+            label=item.subject,
+            sublabel=item.title,
+            your_marks=item.marks_obtained,
+            class_avg=item.class_average,
+            max_marks=item.total_marks,
+            diff=item.diff_vs_class_avg,
+            tests_count=1,
+        )
+        for item in test_history
+    ]
+
+    coaching = db.query(CoachingSetting).first()
+    coaching_name = coaching.coaching_name if coaching else settings.APP_NAME
+    academic_year = coaching.academic_year if coaching else "2026-27"
+
+    return StudentReportCardOut(
+        student_id=student.id,
+        registration_no=student.registration_no,
+        student_name=student.student_name,
+        class_name=student.class_name,
+        parent_name=student.parent_name,
+        parent_whatsapp=student.parent_whatsapp,
+        school_name=student.school_name,
+        coaching_name=coaching_name,
+        academic_year=academic_year,
+        total_tests_taken=len(test_history),
+        total_marks_scored=total_scored,
+        total_max_marks=total_max,
+        class_avg_total_marks=class_avg_total,
+        relative_diff_vs_class_avg=rel_diff,
+        avg_diff_per_test=avg_diff_per_test,
+        overall_class_rank=overall_rank,
+        total_ranked_students=total_ranked,
+        strong_subjects=strong_subjects,
+        weak_subjects=weak_subjects,
+        subject_strengths=subject_strengths,
+        weekly_graph=weekly_graph,
+        monthly_graph=monthly_graph,
+        yearly_graph=yearly_graph,
+        test_history=test_history,
+    )
+
+
+def get_student_report_card(
+    db: Session,
+    current_user: User,
+    student_id: int,
+) -> StudentReportCardOut:
+    student = db.get(Student, student_id)
+    if not student:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
+
+    if current_user.role == UserRole.STUDENT.value:
+        if not current_user.student_profile or current_user.student_profile.id != student.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied.")
+    else:
+        ensure_class_access(db, current_user, student.class_name)
+
+    return build_student_report_card(db, student)

@@ -2,12 +2,13 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.dependencies import require_roles
+from app.core.dependencies import get_current_user, require_roles
 from app.modules.tests.schemas import (
     OfflineMarksBatchRequest,
     SendTestMarksWhatsAppRequest,
     SendTestMarksWhatsAppResponse,
     StartTestResponse,
+    StudentReportCardOut,
     StudentTestItemOut,
     SubmitTestRequest,
     SubmitTestResponse,
@@ -17,8 +18,10 @@ from app.modules.tests.schemas import (
     TestUpdateRequest,
 )
 from app.modules.tests.services import (
+    _get_approved_student,
     create_test,
     delete_test,
+    get_student_report_card,
     get_test_results_page,
     list_student_results,
     list_student_tests,
@@ -48,6 +51,24 @@ def read_my_results(
     db: Session = Depends(get_db),
 ):
     return list_student_results(db, current_user)
+
+
+@router.get("/my-report-card", response_model=StudentReportCardOut)
+def read_my_report_card(
+    current_user: User = Depends(require_roles(UserRole.STUDENT)),
+    db: Session = Depends(get_db),
+):
+    student = _get_approved_student(current_user)
+    return get_student_report_card(db, current_user, student.id)
+
+
+@router.get("/student/{student_id}/report-card", response_model=StudentReportCardOut)
+def read_student_report_card(
+    student_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return get_student_report_card(db, current_user, student_id)
 
 
 @router.post("/{test_id}/start", response_model=StartTestResponse)

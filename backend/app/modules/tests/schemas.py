@@ -178,3 +178,68 @@ class SendTestMarksWhatsAppRequest(BaseModel):
 
 class SendTestMarksWhatsAppResponse(WhatsAppBulkSendResponse):
     pass
+
+
+class ReportCardTestItem(BaseModel):
+    test_id: int
+    title: str
+    subject: str
+    test_type: str
+    marks_obtained: float
+    total_marks: float
+    class_average: float
+    diff_vs_class_avg: float
+    rank: int | None = None
+    total_participants: int = 0
+    remarks: str | None = None
+    test_date: datetime
+
+
+class ComparativeGraphPoint(BaseModel):
+    label: str
+    sublabel: str | None = None
+    your_marks: float
+    class_avg: float
+    max_marks: float
+    diff: float
+    tests_count: int
+
+
+class SubjectStrengthItem(BaseModel):
+    subject: str
+    tests_count: int
+    student_avg: float
+    class_avg: float
+    student_total: float
+    class_avg_total: float
+    max_total: float
+    diff_vs_class_avg: float
+    is_strong: bool
+    strength_label: str
+
+
+class StudentReportCardOut(BaseModel):
+    student_id: int
+    registration_no: str
+    student_name: str
+    class_name: str
+    parent_name: str
+    parent_whatsapp: str
+    school_name: str
+    coaching_name: str
+    academic_year: str
+    total_tests_taken: int
+    total_marks_scored: float
+    total_max_marks: float
+    class_avg_total_marks: float
+    relative_diff_vs_class_avg: float
+    avg_diff_per_test: float
+    overall_class_rank: int | None = None
+    total_ranked_students: int = 0
+    strong_subjects: list[str]
+    weak_subjects: list[str]
+    subject_strengths: list[SubjectStrengthItem]
+    weekly_graph: list[ComparativeGraphPoint]
+    monthly_graph: list[ComparativeGraphPoint]
+    yearly_graph: list[ComparativeGraphPoint]
+    test_history: list[ReportCardTestItem]

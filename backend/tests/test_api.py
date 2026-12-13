@@ -9,7 +9,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.core.database import Base, get_db
+from app.core.security import hash_password
 from app.main import app
+from app.modules.users.models import User, UserRole
 from app.seed import run_seed
 
 
@@ -26,6 +28,20 @@ def client(tmp_path):
     db = TestingSessionLocal()
     try:
         run_seed(db)
+        # Ensure isolated test DB has predictable test Super Admin credentials
+        # while keeping the user's seed.py credentials completely untouched.
+        if not db.query(User).filter(User.email == "owner@gyandeep.in").first():
+            db.add(
+                User(
+                    full_name="Test Super Admin",
+                    email="owner@gyandeep.in",
+                    phone="919800000009",
+                    password_hash=hash_password("Admin@123"),
+                    role=UserRole.SUPER_ADMIN.value,
+                    is_active=True,
+                )
+            )
+            db.commit()
     finally:
         db.close()
 
@@ -108,16 +124,13 @@ def test_public_registration_approval_and_sibling_whatsapp(client: TestClient):
     )
     assert reg_resp.status_code == 201, reg_resp.text
     reg_no = reg_resp.json()["registration_no"]
-    assert reg_resp.json()["approval_status"] == "pending"
+    assert reg_resp.json()["approval_status"] == "approved"
 
-    # Pending student cannot log in yet
-    blocked_login = client.post(
-        "/api/v1/auth/login",
-        json={"identifier": reg_no, "password": "MyPassword123", "portal_type": "student"},
-    )
-    assert blocked_login.status_code == 403
+    # Newly registered student can log in IMMEDIATELY without teacher approval
+    neha_login = _login(client, reg_no, "MyPassword123", "student")
+    assert neha_login["user"]["registration_no"] == reg_no
 
-    # Sibling with SAME parent WhatsApp can still register cleanly
+    # Sibling with SAME parent WhatsApp can still register cleanly and log in immediately
     sib_resp = client.post(
         "/api/v1/students/register",
         data={
@@ -131,8 +144,11 @@ def test_public_registration_approval_and_sibling_whatsapp(client: TestClient):
         },
     )
     assert sib_resp.status_code == 201
+    assert sib_resp.json()["approval_status"] == "approved"
+    sib_login = _login(client, sib_resp.json()["registration_no"], "MyPassword123", "student")
+    assert sib_login["user"]["class_name"] == "5th"
 
-    # Teacher 1 (assigned 5th-7th) approves Neha
+    # Teacher 1 (assigned 5th-7th) sees Neha's uploaded photo and can still manage student status
     teacher1 = _login(client, "sharma@gyandeep.in", "Teacher@123")
     list_resp = client.get(
         "/api/v1/students?search=Neha",
@@ -142,17 +158,20 @@ def test_public_registration_approval_and_sibling_whatsapp(client: TestClient):
     neha = list_resp.json()["items"][0]
     assert neha["photo_url"].startswith("/uploads/photos/")
 
-    approve_resp = client.patch(
+    # Explicit rejection still blocks student login
+    reject_resp = client.patch(
         f"/api/v1/students/{neha['id']}/approval",
-        json={"approval_status": "approved"},
+        json={"approval_status": "rejected", "rejection_reason": "Duplicate test entry"},
         headers=_auth_header(teacher1["access_token"]),
     )
-    assert approve_resp.status_code == 200
-    assert approve_resp.json()["approval_status"] == "approved"
-
-    # Now Neha can log in!
-    neha_login = _login(client, reg_no, "MyPassword123", "student")
-    assert neha_login["user"]["registration_no"] == reg_no
+    assert reject_resp.status_code == 200
+    assert (
+        client.post(
+            "/api/v1/auth/login",
+            json={"identifier": reg_no, "password": "MyPassword123", "portal_type": "student"},
+        ).status_code
+        == 403
+    )
 
 
 def test_teacher_single_class_assignment_and_strict_backend_rbac(client: TestClient):
@@ -679,5 +698,87 @@ def test_whatsapp_bulk_fallback_logs_and_announcements_rbac(client: TestClient):
     titles = [n["title"] for n in s_notices]
     assert "Republic Day Holiday" in titles
     assert "Class 7 Lab" not in titles
+
+
+def test_relative_report_card_strength_analysis_and_doubts_forum(client: TestClient):
+    teacher1 = _login(client, "sharma@gyandeep.in", "Teacher@123")  # 5th-7th
+    teacher2 = _login(client, "verma@gyandeep.in", "Teacher@123")   # 8th-10th
+    aarav = _login(client, "GYN-2026-001", "Student@123", "student")  # Class 10th
+    aditya = _login(client, "GYN-2026-005", "Student@123", "student")  # Class 7th
+
+    t1_hdr = _auth_header(teacher1["access_token"])
+    t2_hdr = _auth_header(teacher2["access_token"])
+    a_hdr = _auth_header(aarav["access_token"])
+    ad_hdr = _auth_header(aditya["access_token"])
+
+    # Student Aarav fetches his relative report card
+    my_card_resp = client.get("/api/v1/tests/my-report-card", headers=a_hdr)
+    assert my_card_resp.status_code == 200, my_card_resp.text
+    card = my_card_resp.json()
+    assert card["total_tests_taken"] >= 2
+    assert card["overall_class_rank"] is not None
+    assert len(card["weekly_graph"]) >= 1
+    assert len(card["monthly_graph"]) >= 1
+    assert len(card["yearly_graph"]) >= 2
+    # Seeded data gives Aarav Mathematics (46 vs 42 avg -> Strong) and English (26 vs 31 avg -> Weak)
+    assert "Mathematics" in card["strong_subjects"]
+    assert "English" in card["weak_subjects"]
+
+    # Teacher 2 accesses Aarav's report card via /api/tests/student/{id}/report-card
+    aarav_id = card["student_id"]
+    staff_card = client.get(f"/api/tests/student/{aarav_id}/report-card", headers=t2_hdr)
+    assert staff_card.status_code == 200
+    assert staff_card.json()["student_name"] == "Aarav Kumar"
+
+    # Teacher 1 (5th-7th) is blocked from Aarav's Class 10th report card (403)
+    assert client.get(f"/api/tests/student/{aarav_id}/report-card", headers=t1_hdr).status_code == 403
+
+    # Student Aarav cannot read Aditya's report card (403)
+    assert client.get(f"/api/tests/student/{aarav_id}/report-card", headers=ad_hdr).status_code == 403
+
+    # Doubts Q&A Forum via /api/doubts and /api/v1/doubts
+    post_doubt = client.post(
+        "/api/doubts",
+        json={
+            "subject": "Mathematics",
+            "question_text": "How do we find roots by completing the square?",
+        },
+        headers=a_hdr,
+    )
+    assert post_doubt.status_code == 201, post_doubt.text
+    doubt_id = post_doubt.json()["id"]
+    assert post_doubt.json()["status"] == "open"
+    assert post_doubt.json()["class_name"] == "10th"
+
+    # Class 7th student Aditya cannot see Class 10th doubt
+    ad_doubts = client.get("/api/doubts", headers=ad_hdr).json()
+    assert all(d["id"] != doubt_id for d in ad_doubts)
+
+    # Teacher 1 (5th-7th) cannot answer Class 10th doubt (403)
+    assert (
+        client.patch(
+            f"/api/doubts/{doubt_id}/answer",
+            json={"answer_text": "Unauthorized reply"},
+            headers=t1_hdr,
+        ).status_code
+        == 403
+    )
+
+    # Teacher 2 (8th-10th) answers Aarav's doubt
+    ans_resp = client.patch(
+        f"/api/doubts/{doubt_id}/answer",
+        json={"answer_text": "Divide by coefficient of x^2, then add (b/2a)^2 to both sides."},
+        headers=t2_hdr,
+    )
+    assert ans_resp.status_code == 200
+    assert ans_resp.json()["status"] == "answered"
+    assert "Verma" in ans_resp.json()["answered_by_name"]
+
+    # Student sees answered doubt immediately
+    a_doubts = client.get("/api/v1/doubts?mine_only=true", headers=a_hdr).json()
+    mine = next(d for d in a_doubts if d["id"] == doubt_id)
+    assert mine["status"] == "answered"
+    assert "completing" in mine["question_text"] or "coefficient" in mine["answer_text"]
+
 
 

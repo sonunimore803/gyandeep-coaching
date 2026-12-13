@@ -4,7 +4,9 @@ import {
   Award,
   BookOpen,
   ClipboardCheck,
+  Download,
   GraduationCap,
+  HelpCircle,
   IndianRupee,
   LayoutDashboard,
   LogOut,
@@ -19,6 +21,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { usePublicSettings } from "../../context/SettingsContext";
+import { useToast } from "../../context/ToastContext";
+import { usePwaInstall } from "../../hooks/usePwaInstall";
 import { BrandLogo } from "../common/BrandLogo";
 import { ThemeToggle } from "../common/ThemeToggle";
 
@@ -26,6 +30,8 @@ export function DashboardLayout({ children, title, subtitle }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, logout } = useAuth();
   const { publicSettings } = usePublicSettings();
+  const { showToast } = useToast();
+  const { isInstalled, promptInstall } = usePwaInstall();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -33,13 +39,25 @@ export function DashboardLayout({ children, title, subtitle }) {
     navigate("/login");
   };
 
+  const handleInstallClick = async () => {
+    const prompted = await promptInstall();
+    if (!prompted) {
+      showToast(
+        "To install Gyandeep App, open your browser menu (⋮ or Share) and select 'Install App' or 'Add to Home Screen'.",
+        "info",
+        6000
+      );
+    }
+  };
+
   const navItems =
     user?.role === "student"
       ? [
-          { label: "My Profile & Fees", to: "/portal", icon: GraduationCap },
+          { label: "My Portal & Performance", to: "/portal", icon: GraduationCap },
           { label: "My Notes", to: "/my-notes", icon: BookOpen },
           { label: "My Tests", to: "/my-tests", icon: ClipboardCheck },
           { label: "My Results", to: "/my-results", icon: Award },
+          { label: "Ask Doubts / Q&A", to: "/my-doubts", icon: HelpCircle },
           { label: "Announcements", to: "/announcements", icon: Megaphone },
           { label: "Account & Security", to: "/settings", icon: Settings },
         ]
@@ -49,6 +67,7 @@ export function DashboardLayout({ children, title, subtitle }) {
           { label: "Fees & Defaulters", to: "/fees", icon: IndianRupee },
           { label: "Study Notes", to: "/notes", icon: BookOpen },
           { label: "Tests & Marks", to: "/tests", icon: ClipboardCheck },
+          { label: "Student Doubts", to: "/doubts", icon: HelpCircle },
           { label: "WhatsApp Center", to: "/whatsapp", icon: MessageCircle },
           { label: "Announcements", to: "/announcements", icon: Megaphone },
           ...(user?.role === "super_admin"
@@ -116,7 +135,17 @@ export function DashboardLayout({ children, title, subtitle }) {
         })}
       </nav>
 
-      <div className="p-4 border-t border-gold-500/15">
+      <div className="p-4 border-t border-gold-500/15 space-y-2">
+        {!isInstalled && (
+          <button
+            type="button"
+            onClick={handleInstallClick}
+            className="w-full flex items-center justify-center gap-2 rounded-xl border border-gold-500/30 bg-gold-500/10 px-3.5 py-2 text-xs font-semibold text-gold-300 hover:bg-gold-500/20 transition"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Install App
+          </button>
+        )}
         <button
           type="button"
           onClick={handleLogout}
