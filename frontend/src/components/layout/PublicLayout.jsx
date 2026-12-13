@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Download, Menu, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { usePublicSettings } from "../../context/SettingsContext";
 import { BrandLogo } from "../common/BrandLogo";
@@ -8,12 +8,53 @@ import { ThemeToggle } from "../common/ThemeToggle";
 
 export function PublicLayout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(false);
   const { user } = useAuth();
   const { publicSettings } = usePublicSettings();
   const location = useLocation();
 
   const dashboardHome = user?.role === "student" ? "/portal" : "/dashboard";
   const coachingName = publicSettings?.coaching_name || "Gyandeep Coaching Classes";
+
+  useEffect(() => {
+    if (window.matchMedia("(display-mode: standalone)").matches) {
+      setIsInstalled(true);
+    }
+
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+
+    const handleAppInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      const { outcome } = await installPrompt.userChoice;
+      if (outcome === "accepted") {
+        setInstallPrompt(null);
+        setIsInstalled(true);
+      }
+    } else {
+      alert(
+        "ऐप इंस्टॉल करने के लिए अपने ब्राउज़र के ऊपर दाईं तरफ़ तीन डॉट्स (⋮) या Share बटन पर क्लिक करें और 'Install App' या 'Add to Home Screen' चुनें।"
+      );
+    }
+  };
 
   const navLinks = [
     { label: "Home", to: "/" },
@@ -62,9 +103,29 @@ export function PublicLayout({ children }) {
                 Login
               </Link>
             )}
+            {!isInstalled && (
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="gyan-btn-outline text-sm py-2 inline-flex items-center gap-1.5 border-gold-500/50 text-gold-600 dark:text-gold-400 hover:bg-gold-500/10"
+              >
+                <Download className="h-4 w-4" />
+                Install App
+              </button>
+            )}
           </div>
 
           <div className="flex md:hidden items-center gap-2">
+            {!isInstalled && (
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="rounded-xl border border-gold-500/40 px-2.5 py-1.5 text-xs font-semibold text-gold-600 dark:text-gold-400 inline-flex items-center gap-1"
+              >
+                <Download className="h-3.5 w-3.5" />
+                App
+              </button>
+            )}
             <ThemeToggle />
             <button
               type="button"
@@ -104,6 +165,19 @@ export function PublicLayout({ children }) {
               >
                 {user ? "Open Portal" : "Login"}
               </Link>
+              {!isInstalled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    handleInstallClick();
+                  }}
+                  className="gyan-btn-outline text-sm w-full inline-flex items-center justify-center gap-2 border-gold-500/50 text-gold-600 dark:text-gold-400"
+                >
+                  <Download className="h-4 w-4" />
+                  Install App
+                </button>
+              )}
             </div>
           </div>
         )}

@@ -47,6 +47,24 @@ function ProtectedRoute({ allowedRoles, children }) {
   return children;
 }
 
+function GuestOrRedirectRoute({ children }) {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <LoadingState label="Opening your dashboard..." />
+      </div>
+    );
+  }
+
+  if (user) {
+    return <Navigate to={user.role === "student" ? "/portal" : "/dashboard"} replace />;
+  }
+
+  return children;
+}
+
 export default function App() {
   return (
     <ThemeProvider>
@@ -55,10 +73,31 @@ export default function App() {
           <AuthProvider>
             <BrowserRouter>
               <Routes>
-                {/* Public Routes */}
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/login" element={<LoginPage />} />
+                {/* Public Routes (Auto-redirect to dashboard if already logged in) */}
+                <Route
+                  path="/"
+                  element={
+                    <GuestOrRedirectRoute>
+                      <LandingPage />
+                    </GuestOrRedirectRoute>
+                  }
+                />
+                <Route
+                  path="/register"
+                  element={
+                    <GuestOrRedirectRoute>
+                      <RegisterPage />
+                    </GuestOrRedirectRoute>
+                  }
+                />
+                <Route
+                  path="/login"
+                  element={
+                    <GuestOrRedirectRoute>
+                      <LoginPage />
+                    </GuestOrRedirectRoute>
+                  }
+                />
 
                 {/* Staff (Super Admin & Teacher) Routes */}
                 <Route
