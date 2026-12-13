@@ -169,8 +169,8 @@ export function LoginPage() {
             </p>
           )}
 
-          {false && (
-          <div className="mt-6 pt-4 border-t border-gold-500/20">
+          {/* Quick Demo Credentials Helper */}
+          <div style={{display:" none\}} className="mt-6 pt-4 border-t border-gold-500/20">
             <button
               type="button"
               onClick={() => setShowDemo((s) => !s)}
@@ -236,7 +236,6 @@ export function LoginPage() {
           </div>
         </div>
       </div>
-    )}
-</PublicLayout>
+    </PublicLayout>
   );
 }
