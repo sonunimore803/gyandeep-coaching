@@ -170,72 +170,7 @@ export function LoginPage() {
           )}
 
           {/* Quick Demo Credentials Helper */}
-          <div className="mt-6 pt-4 border-t border-gold-500/20">
-            <button
-              type="button"
-              onClick={() => setShowDemo((s) => !s)}
-              className="w-full flex items-center justify-between text-xs font-semibold text-zinc-500 dark:text-stone-400 hover:text-gold-500"
-            >
-              <span>Sample Seeded Accounts (Click to Fill)</span>
-              <ChevronDown
-                className={`h-4 w-4 transition-transform ${showDemo ? "rotate-180" : ""}`}
-              />
-            </button>
-            {showDemo && (
-              <div className="mt-3 grid grid-cols-1 gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => fillDemo("staff", "thimanshu4909@gmail.com", "Himanshu@7440")}
-                  className="text-left rounded-lg border border-gold-500/25 p-2.5 hover:bg-gold-500/10 transition"
-                >
-                  <div className="font-bold text-gold-600 dark:text-gold-300">
-                    Super Admin (Owner)
-                  </div>
-                  <div className="text-zinc-500 dark:text-stone-400">
-                    thimanshu4909@gmail.com / Himanshu@7440
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemo("staff", "sharma@gyandeep.in", "Krishna@123")}
-                  className="text-left rounded-lg border border-gold-500/25 p-2.5 hover:bg-gold-500/10 transition"
-                >
-                  <div className="font-bold text-gold-600 dark:text-gold-300">
-                    Teacher (Sharma Sir • Class 5th–7th)
-                  </div>
-                  <div className="text-zinc-500 dark:text-stone-400">
-                    sharma@gyandeep.in / Krishna@123
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemo("staff", "verma@gyandeep.in", "Krishna@123")}
-                  className="text-left rounded-lg border border-gold-500/25 p-2.5 hover:bg-gold-500/10 transition"
-                >
-                  <div className="font-bold text-gold-600 dark:text-gold-300">
-                    Teacher (Verma Mam • Class 8th–10th)
-                  </div>
-                  <div className="text-zinc-500 dark:text-stone-400">
-                    verma@gyandeep.in / Krishna@123
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemo("student", "GYN-2026-001", "Krishna@123")}
-                  className="text-left rounded-lg border border-gold-500/25 p-2.5 hover:bg-gold-500/10 transition"
-                >
-                  <div className="font-bold text-gold-600 dark:text-gold-300">
-                    Student (Aarav Kumar • Class 10th)
-                  </div>
-                  <div className="text-zinc-500 dark:text-stone-400">
-                    GYN-2026-001 / Krishna@123
-                  </div>
-                </button>
-              </div>
-            )}
           </div>
-        </div>
-      </div>
     </PublicLayout>
   );
 }
