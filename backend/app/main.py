@@ -24,6 +24,15 @@ async def lifespan(_app: FastAPI):
     yield
 
 
+from sqlalchemy import text
+from app.core.database import engine
+try:
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE notes ALTER COLUMN file_url TYPE TEXT;"))
+        conn.execute(text("ALTER TABLE students ALTER COLUMN photo_url TYPE TEXT;"))
+except Exception:
+    pass
+
 app = FastAPI(
     title=settings.APP_NAME,
     version="2.1.0",
