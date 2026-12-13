@@ -176,7 +176,7 @@ export function LoginPage() {
               onClick={() => setShowDemo((s) => !s)}
               className="w-full flex items-center justify-between text-xs font-semibold text-zinc-500 dark:text-stone-400 hover:text-gold-500"
             >
-              <span>Sample Seeded Accounts (Click to Fill)</span>
+              <span></span>
               <ChevronDown
                 className={`h-4 w-4 transition-transform ${showDemo ? "rotate-180" : ""}`}
               />
@@ -189,7 +189,7 @@ export function LoginPage() {
                   className="text-left rounded-lg border border-gold-500/25 p-2.5 hover:bg-gold-500/10 transition"
                 >
                   <div className="font-bold text-gold-600 dark:text-gold-300">
-                    Super Admin (Owner)
+                    
                   </div>
                   <div className="text-zinc-500 dark:text-stone-400">
                     thimanshu4909@gmail.com / Himanshu@7440
