@@ -170,7 +170,4 @@ export function LoginPage() {
           )}
 
           {/* Quick Demo Credentials Helper */}
-          </div>
-    </PublicLayout>
-  );
-}
+          
