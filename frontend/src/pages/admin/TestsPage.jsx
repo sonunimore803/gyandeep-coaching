@@ -5,6 +5,8 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  copy,
+  send,
   Eye,
   EyeOff,
   Loader2,
@@ -179,7 +181,21 @@ export function TestsPage() {
       setDeleting(false);
     }
   };
+const handleCopyTestLink = async (test) => {
+    const link = `${window.location.origin}/tests/${test.id}/attempt`;
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast("Test link copied!", "success");
+    } catch {
+      showToast(link, "info");
+    }
+  };
 
+  const handleSendWhatsAppTestLink = (test) => {
+    const link = `${window.location.origin}/tests/${test.id}/attempt`;
+    const msg = `📢 *Online Mock Test*\nTest: ${test.title} (Class ${test.class_name})\nSubject: ${test.subject} | Duration: ${test.duration_minutes} mins\n\n👉 Click link to start test:\n${link}`;
+    window.open(`https://wa.me{encodeURIComponent(msg)}`, "_blank");
+  };
   const calculatedTotal =
     testForm.test_type === "online_mcq"
       ? (Number(testForm.marks_per_question || 0) * testForm.questions.length).toFixed(1)
@@ -310,6 +326,26 @@ export function TestsPage() {
                       ? "Enter Marks & Results"
                       : "Results & WhatsApp"}
                   </Link>
+                  {t.test_type === "online_mcq" && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleSendWhatsAppTestLink(t)}
+                        className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-2 px-3 inline-flex items-center gap-1.5 transition"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        Send Test Link
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyTestLink(t)}
+                        className="gyan-btn-outline text-xs py-2 px-3"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        Copy Link
+                      </button>
+                    </>
+                  )}
 
                   <button
                     type="button"
