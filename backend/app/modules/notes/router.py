@@ -1,3 +1,5 @@
+from app.modules.notes.models import Note
+import base64
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
@@ -62,6 +64,19 @@ def download_note_file(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    note_obj = db.query(Note).filter(Note.id == note_id).first()
+    if note_obj and getattr(note_obj, "file_url", "").startswith("data:"):
+        header, b64data = note_obj.file_url.split(",", 1)
+        media_type = header.split(";")[0].replace("data:", "") or "application/pdf"
+        raw_bytes = base64.b64decode(b64data)
+        ext = "pdf" if "pdf" in media_type else "png" if "png" in media_type else "jpg"
+        filename = f"{note_obj.title.replace(' ', '_')}.{ext}"
+        disposition = "attachment" if download else "inline"
+        return Response(
+            content=raw_bytes,
+            media_type=media_type,
+            headers={"Content-Disposition": f'{disposition}; filename="{filename}"'},
+        )
     path, filename, media_type = get_note_file_for_download(db, current_user, note_id)
     disposition = "attachment" if download else "inline"
     return Response(

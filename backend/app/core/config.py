@@ -22,8 +22,8 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str = "gyandeep-dev-secret-key-change-in-production-32chars"
     JWT_REFRESH_SECRET_KEY: str = "gyandeep-dev-refresh-secret-key-change-in-prod"
     JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
-    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 525600
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 365
 
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 

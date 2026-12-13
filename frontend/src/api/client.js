@@ -33,7 +33,7 @@ export const tokenStorage = {
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 20000,
+  timeout: 600000,
 });
 
 apiClient.interceptors.request.use((config) => {

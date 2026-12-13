@@ -6,7 +6,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => tokenStorage.getUser());
-  const [loading, setLoading] = useState(() => Boolean(tokenStorage.getAccess()));
+  const [loading, setLoading] = useState(false);
 
   const refreshProfile = useCallback(async () => {
     if (!tokenStorage.getAccess()) {
@@ -18,10 +18,7 @@ export function AuthProvider({ children }) {
       const me = await authApi.me();
       tokenStorage.updateUser(me);
       setUser(me);
-    } catch {
-      tokenStorage.clear();
-      setUser(null);
-    } finally {
+    } catch (err) { if (err?.response?.status === 401) { tokenStorage.clear(); setUser(null); } } finally {
       setLoading(false);
     }
   }, []);

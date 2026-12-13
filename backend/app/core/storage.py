@@ -1,3 +1,4 @@
+import base64
 from io import BytesIO
 from pathlib import Path
 import uuid
@@ -131,6 +132,8 @@ def resolve_upload_file(file_url: str | None) -> Path | None:
 
 
 def delete_uploaded_file(file_url: str | None) -> None:
+    if not file_url or file_url.startswith("data:"):
+        return
     target = resolve_upload_file(file_url)
     if target:
         target.unlink(missing_ok=True)
