@@ -77,6 +77,17 @@ def download_note_file(
             media_type=media_type,
             headers={"Content-Disposition": f'{disposition}; filename="{filename}"'},
         )
+    note_obj = db.get(Note, note_id)
+    if note_obj and note_obj.file_url and note_obj.file_url.startswith("data:"):
+        header, b64data = note_obj.file_url.split(",", 1)
+        media_type = header.split(";")[0].replace("data:", "") or "application/pdf"
+        raw_bytes = base64.b64decode(b64data)
+        disposition = "attachment" if download else "inline"
+        return Response(
+            content=raw_bytes,
+            media_type=media_type,
+            headers={"Content-Disposition": f'{disposition}; filename="{note_obj.file_name}"'},
+        )
     path, filename, media_type = get_note_file_for_download(db, current_user, note_id)
     disposition = "attachment" if download else "inline"
     return Response(

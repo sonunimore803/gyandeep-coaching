@@ -105,7 +105,7 @@ export function StudentPortalPage() {
           {/* Profile Card */}
           <div className="gyan-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="relative group">
+              <div className="flex flex-col items-center shrink-0">
                 <StudentAvatar
                   name={profile.student_name}
                   photoUrl={profile.photo_url}

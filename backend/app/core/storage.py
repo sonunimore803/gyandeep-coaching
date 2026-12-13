@@ -65,12 +65,10 @@ async def save_student_photo(file: UploadFile) -> str:
             detail="Uploaded file is not a valid image.",
         )
 
-    photos_dir = settings.upload_path / "photos"
-    photos_dir.mkdir(parents=True, exist_ok=True)
-    filename = f"{uuid.uuid4().hex}.jpg"
-    dest = photos_dir / filename
-    image.save(dest, format="JPEG", quality=88, optimize=True)
-    return f"/uploads/photos/{filename}"
+    buf = BytesIO()
+    image.save(buf, format="JPEG", quality=85, optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+    return f"data:image/jpeg;base64,{b64}"
 
 
 def _classify_note_type(ext: str) -> str:
@@ -111,13 +109,17 @@ async def save_note_file(file: UploadFile) -> tuple[str, str, str, int]:
             detail=f"Note file size must not exceed {settings.MAX_NOTE_SIZE_MB} MB.",
         )
 
-    notes_dir = settings.upload_path / "notes"
-    notes_dir.mkdir(parents=True, exist_ok=True)
-    stored_name = f"{uuid.uuid4().hex}{ext}"
-    dest = notes_dir / stored_name
-    dest.write_bytes(content)
-
-    return f"/uploads/notes/{stored_name}", _classify_note_type(ext), original_name, len(content)
+    mime_map = {
+        ".pdf": "application/pdf",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+        ".txt": "text/plain",
+    }
+    mime = mime_map.get(ext, "application/octet-stream")
+    b64 = base64.b64encode(content).decode("utf-8")
+    return f"data:{mime};base64,{b64}", _classify_note_type(ext), original_name, len(content)
 
 
 def resolve_upload_file(file_url: str | None) -> Path | None:
