@@ -170,7 +170,7 @@ export function LoginPage() {
           )}
 
           {/* Quick Demo Credentials Helper */}
-          <div style={{display:" none\}} className="mt-6 pt-4 border-t border-gold-500/20">
+          <div className="hidden">
             <button
               type="button"
               onClick={() => setShowDemo((s) => !s)}
