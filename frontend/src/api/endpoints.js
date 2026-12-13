@@ -37,6 +37,7 @@ export const studentsApi = {
       .then((r) => r.data),
   getById: (id) => apiClient.get(`/students/${id}`).then((r) => r.data),
   update: (id, payload) => apiClient.patch(`/students/${id}`, payload).then((r) => r.data),
+  uploadMyPhoto: (file) => { const fd = new FormData(); fd.append("photo", file); return apiClient.post("/students/me/photo", fd).then((r) => r.data); },
   uploadPhoto: (id, file) => {
     const fd = new FormData();
     fd.append("photo", file);

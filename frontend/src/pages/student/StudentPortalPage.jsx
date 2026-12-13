@@ -8,7 +8,7 @@ import {
   HelpCircle,
   Loader2,
   Megaphone,
-  Printer,
+  Camera, Printer,
   UserCheck,
 } from "lucide-react";
 import { feesApi, studentsApi, testsApi } from "../../api/endpoints";
@@ -58,6 +58,18 @@ export function StudentPortalPage() {
     loadPortal();
   }, [loadPortal]);
 
+  const handleMyPhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const updated = await studentsApi.uploadMyPhoto(file);
+      setProfile(updated);
+      showToast("Profile photo updated permanently!", "success");
+    } catch (err) {
+      showToast(extractApiError(err), "error");
+    }
+  };
+
   const handleReceipt = async (payment, autoPrint = false) => {
     setPdfId(payment.id);
     try {
@@ -93,11 +105,18 @@ export function StudentPortalPage() {
           {/* Profile Card */}
           <div className="gyan-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <StudentAvatar
-                name={profile.student_name}
-                photoUrl={profile.photo_url}
-                size="lg"
-              />
+              <div className="relative group">
+                <StudentAvatar
+                  name={profile.student_name}
+                  photoUrl={profile.photo_url}
+                  size="lg"
+                />
+                <label className="mt-1.5 inline-flex items-center gap-1 cursor-pointer text-[11px] font-bold text-gold-600 dark:text-gold-400 hover:underline">
+                  <Camera className="h-3 w-3" />
+                  Change DP
+                  <input type="file" accept="image/*" className="hidden" onChange={handleMyPhotoUpload} />
+                </label>
+              </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-xl font-bold">{profile.student_name}</h2>

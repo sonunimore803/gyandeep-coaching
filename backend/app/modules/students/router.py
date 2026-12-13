@@ -53,6 +53,17 @@ async def public_register_student(
     )
 
 
+
+@router.post("/me/photo", response_model=StudentOut)
+async def upload_my_student_photo(
+    photo: UploadFile = File(...),
+    current_user: User = Depends(require_roles(UserRole.STUDENT)),
+    db: Session = Depends(get_db),
+):
+    if not current_user.student_profile:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found.")
+    return await update_student_photo(db, current_user, current_user.student_profile.id, photo)
+
 @router.get("/me", response_model=StudentOut)
 def get_my_student_profile(
     current_user: User = Depends(require_roles(UserRole.STUDENT)),
