@@ -25,7 +25,7 @@ def _serialize_note(note: Note) -> NoteOut:
         description=note.description,
         class_name=note.class_name,
         subject=note.subject,
-        file_url=note.file_url,
+        file_url="" if (note.file_url and note.file_url.startswith("data:")) else note.file_url,
         file_name=note.file_name,
         file_type=note.file_type,
         file_size=note.file_size,

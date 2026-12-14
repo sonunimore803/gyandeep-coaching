@@ -52,6 +52,12 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config;
     const status = error?.response?.status;
 
+    if (!error.response && originalRequest && (originalRequest._netRetry || 0) < 2) {
+      originalRequest._netRetry = (originalRequest._netRetry || 0) + 1;
+      await new Promise((r) => setTimeout(r, 3000));
+      return apiClient(originalRequest);
+    }
+
     if (
       status === 401 &&
       !originalRequest?._retry &&
