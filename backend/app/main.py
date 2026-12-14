@@ -24,14 +24,6 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-from sqlalchemy import text
-from app.core.database import engine
-try:
-    with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE notes ALTER COLUMN file_url TYPE TEXT;"))
-        conn.execute(text("ALTER TABLE students ALTER COLUMN photo_url TYPE TEXT;"))
-except Exception:
-    pass
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -73,3 +65,8 @@ app.include_router(tests_router, prefix="/api", include_in_schema=False)
 @app.get("/health", tags=["Health"])
 def health_check():
     return {"status": "ok", "service": settings.APP_NAME, "phase": 2}
+
+
+@app.get("/api/health")
+def health_check():
+    return {"status": "ok"}
